@@ -1,0 +1,104 @@
+@startuml Shortly
+skin rose
+hide empty method
+left to right direction
+set separator none
+title "DotNet Class Model for Shortly Platform"
+
+package Shortly #fff3b0e8{
+    package Domain{
+        package Entities #a3faa3dc{
+            class User  {
+                + Id: long
+                + Email: string
+                + Password: string
+                +Links: ICollection<Link>
+                - User()
+                + User(email: string, password: string)
+            }
+
+            class Link {
+                + Id: long
+                + Url: string
+                + ShortUrl: string
+                + Clicks: int
+                + UserId: long
+                + User: User
+                - Link()
+                + Link(url: string, shortUrl: string, userId: long)
+                + IncrementClicks(): void
+            }
+        }
+    }
+
+    package Infrastructure {
+        package Persistence #9ef2f8dc{
+            class DbContext {
+
+            }
+
+            class AppDbContext{
+                + Users: DbSet<User>
+                + Links: DbSet<Link>
+                + AppDbContext(options: DbContextOptions<AppDbContext>)
+            }
+        }
+
+        package Seed #ff8484dc{
+            class DbInitializer {
+                + Seed(context: AppDbContext, log: ILogger<DbInitializer>): Task
+            }
+        }
+    }
+
+    package Application{
+        package Services #a0c3fc{
+            class LinkService {
+                - _logger: Ilogger<LinkService>
+                - _context: AppDbContext
+                + LinkService(context: AppDbContext, logger: ILogger<LinkService>)
+                + CreateLink(url: string, userId: long): Task<Link>
+                + IncrementClicks(linkId: long): Task<Link>
+                + GetLink(shortUrl: string): Task<Link>
+                + GetAllLinks(): Task<List<Link>>
+            }
+
+            class UserService{
+                - _logger: Ilogger<UserService>
+                - _context: AppDbContext
+                + UserService(context: AppDbContext, logger: ILogger<UserService>)
+                + Register(user: User): Task<User>
+                + GetAllUsers(): Task<List<User>>
+                + Login(email: string, password: string): Task<User>
+                + GetUserByEmail(email: string): Task<User>
+            }
+        }
+
+        package Interfaces #a0c3fc{
+            interface ILinkService {
+                + CreateLink(url: string, userId: long): Task<Link>
+                + IncrementClicks(linkId: long): Task<Link>
+                + GetLink(shortUrl: string): Task<Link>
+                + GetAllLinks(): Task<List<Link>>
+            }
+
+            interface IUserService {
+                + Register(user: User): Task<User>
+                + GetAllUsers(): Task<List<User>>
+                + Login(email: string, password: string): Task<User>
+                + GetUserByEmail(email: string): Task<User>
+            }
+        }
+    }
+}
+
+User "1" --> "*" Link : Links
+AppDbContext ..> User : <<uses>>
+AppDbContext ..> Link : <<uses>>
+AppDbContext --|> DbContext
+DbInitializer ..> AppDbContext : <<uses>>
+LinkService --> AppDbContext
+LinkService ..|> ILinkService: <<implements>>
+UserService ..|> IUserService: <<implements>>
+UserService --> AppDbContext
+@enduml
