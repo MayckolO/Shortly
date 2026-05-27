@@ -10,7 +10,7 @@ public interface ILinkService
     /// <summary>
     /// Creates a link.
     /// </summary>
-    Task<Link> CreateLink(string url, int userId);
+    Task<Link> CreateLink(string url, long userId);
 
     /// <summary>
     /// Increments the clicks count for a Link.

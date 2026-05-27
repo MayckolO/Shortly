@@ -1,10 +1,10 @@
 using System.Runtime.Serialization;
 using Serilog;
 using Microsoft.EntityFrameworkCore;
+using Shortly.Application.Interfaces;
 using Shortly.Infrastructure.Persistence;
 using Shortly.Infrastructure.Seed;
 using Shortly.Application.Services;
-using Microsoft.EntityFrameworkCore.Internal;
 
 // The main entry point of the application, responsible for configuring ans running the web application.
 
@@ -19,6 +19,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("AppDbContext") ??
         throw new InvalidOperationException("Connection string 'AppDbContext' not found."))
 );
+
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ILinkService, LinkService>();
 
 // Add Serilog
 builder.Host.UseSerilog((hostingContext, services, configuration) =>
@@ -44,6 +47,20 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
+
+app.MapGet("/r/{shortUrl}", async (string shortUrl, AppDbContext dbContext, ILogger<Program> logger) =>
+{
+    var link = await dbContext.Links.Include(l => l.User).FirstOrDefaultAsync(l => l.ShortUrl == shortUrl);
+    if (link is null)
+    {
+        logger.LogWarning("Redirect failed: shortUrl {ShortUrl} not found.", shortUrl);
+        return Results.NotFound($"No redirect found for '{shortUrl}'.");
+    }
+
+    link.IncrementClicks();
+    await dbContext.SaveChangesAsync();
+    return Results.Redirect(link.Url);
+});
 
 // 3. Create a scope to accerss the services for initialization tasks.
 using (var scope = app.Services.CreateScope())

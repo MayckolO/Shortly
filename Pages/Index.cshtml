@@ -1,10 +1,97 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Shortly";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<h1>Shortly</h1>
+<p>Gestión básica: usuarios, login y creación de enlaces cortos.</p>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <p style="color: red">@Model.ErrorMessage</p>
+}
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <p style="color: green">@Model.StatusMessage</p>
+}
+
+<p><strong>Usuario actual:</strong> @((Model.IsLoggedIn) ? $"{Model.CurrentUserEmail} (ID: {Model.CurrentUserId})" : "Ninguno")</p>
+
+<section>
+    <h2>Registrar usuario</h2>
+    <form method="post" asp-page-handler="Register">
+        <label>Email</label><br />
+        <input asp-for="RegisterEmail" style="width: 100%;" />
+        <br /><br />
+        <label>Contraseña</label><br />
+        <input asp-for="RegisterPassword" type="password" style="width: 100%;" />
+        <br /><br />
+        <button type="submit">Registrar</button>
+    </form>
+</section>
+
+<section>
+    <h2>Iniciar sesión</h2>
+    <form method="post" asp-page-handler="Login">
+        <label>Email</label><br />
+        <input asp-for="LoginEmail" style="width: 100%;" />
+        <br /><br />
+        <label>Contraseña</label><br />
+        <input asp-for="LoginPassword" type="password" style="width: 100%;" />
+        <br /><br />
+        <button type="submit">Entrar</button>
+    </form>
+</section>
+
+<section>
+    <h2>Crear enlace corto</h2>
+    <form method="post" asp-page-handler="CreateLink">
+        <input asp-for="CurrentUserId" type="hidden" />
+        <label>URL original</label><br />
+        <input asp-for="NewLinkUrl" style="width: 100%;" placeholder="https://example.com" />
+        <br /><br />
+        @if (!Model.IsLoggedIn)
+        {
+            <label>Email del usuario creador</label><br />
+            <input asp-for="CreateAsEmail" style="width: 100%;" placeholder="usuario@dominio.com" />
+            <br /><br />
+        }
+        <button type="submit">Generar enlace</button>
+    </form>
+</section>
+
+<section>
+    <h2>Usuarios registrados</h2>
+    <ul>
+        @foreach (var user in Model.Users)
+        {
+            <li>@user.Email (ID @user.Id)</li>
+        }
+    </ul>
+</section>
+
+<section>
+    <h2>Enlaces guardados</h2>
+    <table border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th>URL original</th>
+                <th>Enlace corto</th>
+                <th>Clics</th>
+                <th>Usuario</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var link in Model.Links)
+            {
+                <tr>
+                    <td><a href="@link.Url" target="_blank">@link.Url</a></td>
+                    <td><a href="@($"/r/{link.ShortUrl}")" target="_blank">@link.ShortUrl</a></td>
+                    <td>@link.Clicks</td>
+                    <td>@link.User?.Email</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
